@@ -4,6 +4,18 @@ Takes a finished **Flutter** app to "submitted for review" on Google Play with o
 Scripts do the deterministic work, Claude writes the store text, retries and repairs small failures, and asks you
 only for the decisions that are yours.
 
+## TL;DR
+
+```
+bin/setup                  # once: installs tooling, links the CLI and skills, creates config.json
+# edit config.json         # your contact email and privacy policy URL
+/play-publish              # in Claude Code, inside your Flutter app, in accept-edits mode
+```
+
+Sign in to Google once in the Chrome window it opens, accept the store text it writes, done. It finds your store
+images (or asks where they are), builds and signs the app, fills in the Play Console and sends it for review.
+Re-run it any time to continue where it stopped.
+
 ## Quick start (about 5 minutes)
 
 1. Requirements: macOS or Linux, Python 3.9+, Flutter, JDK 17+, Google
@@ -11,7 +23,8 @@ only for the decisions that are yours.
 2. Run `bin/setup`. It installs the browser tooling, puts `app-publishing` on your PATH (`~/.local/bin`), installs the
    skills into `~/.claude/skills` and creates `config.json`.
 3. Edit `config.json`: your contact email and a privacy policy URL (see below).
-4. Put your store images in the app (see below).
+4. Have your store images ready (icon, feature graphic, phone screenshots). Anywhere in the app works: it finds them or
+   asks where they are (see below).
 5. Open your Flutter app in Claude Code, switch to **accept edits** mode (Shift+Tab), and run `/play-publish`.
 6. The first run opens a Chrome window: sign in to Google once. Read the store text it writes and accept it. That is
    the only question it asks.
