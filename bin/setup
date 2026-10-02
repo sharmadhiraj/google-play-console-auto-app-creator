@@ -1,0 +1,20 @@
+#!/bin/bash
+set -e
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+python3 -m venv "$ROOT/.venv"
+"$ROOT/.venv/bin/pip" install --quiet --upgrade pip
+"$ROOT/.venv/bin/pip" install --quiet -r "$ROOT/requirements.txt"
+
+mkdir -p "$HOME/.local/bin" "$HOME/.claude/skills"
+ln -sfn "$ROOT/bin/app-publishing" "$HOME/.local/bin/app-publishing"
+for skill in "$ROOT"/skills/*/; do
+  ln -sfn "${skill%/}" "$HOME/.claude/skills/$(basename "$skill")"
+done
+
+[ -f "$ROOT/config.json" ] || cp "$ROOT/config.example.json" "$ROOT/config.json"
+
+echo "Ready."
+echo "1. Edit $ROOT/config.json (contact email and privacy policy URL)."
+echo "2. Make sure $HOME/.local/bin is on your PATH."
+echo "3. In your Flutter app folder, run /play-publish in Claude Code."

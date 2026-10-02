@@ -1,0 +1,24 @@
+{
+  "ads": {
+    "contains_ads_when_ads_signal": true
+  },
+  "app_access": {
+    "any_part_restricted": false
+  },
+  "advertising_id": {
+    "uses_when_ads_signal": true,
+    "purposes": [
+      "Advertising or marketing"
+    ]
+  },
+  "government_app": false,
+  "financial_features": "none",
+  "health_features": "none",
+  "target_audience": {
+    "age_groups": [
+      "13-15",
+      "16-17",
+      "18 and over"
+    ]
+  }
+}

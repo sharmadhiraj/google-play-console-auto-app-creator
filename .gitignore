@@ -1,2 +1,7 @@
-.idea
 __pycache__/
+*.pyc
+runs/
+.venv/
+.idea/
+.DS_Store
+config.json

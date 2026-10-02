@@ -1,0 +1,67 @@
+{
+  "ads_device_id": {
+    "source": "Typical ad-supported app answers: review before publishing",
+    "rows": [
+      [
+        "PSL_DATA_COLLECTION_COLLECTS_PERSONAL_DATA",
+        "",
+        "true"
+      ],
+      [
+        "PSL_DATA_COLLECTION_ENCRYPTED_IN_TRANSIT",
+        "",
+        "true"
+      ],
+      [
+        "PSL_SUPPORTED_ACCOUNT_CREATION_METHODS",
+        "PSL_ACM_NONE",
+        "true"
+      ],
+      [
+        "PSL_SUPPORT_DATA_DELETION_BY_USER",
+        "DATA_DELETION_NO",
+        "true"
+      ],
+      [
+        "PSL_HAS_OUTSIDE_APP_ACCOUNTS",
+        "",
+        "false"
+      ],
+      [
+        "PSL_DATA_TYPES_IDENTIFIERS",
+        "PSL_DEVICE_ID",
+        "true"
+      ],
+      [
+        "PSL_DATA_USAGE_RESPONSES:PSL_DEVICE_ID:PSL_DATA_USAGE_COLLECTION_AND_SHARING",
+        "PSL_DATA_USAGE_ONLY_COLLECTED",
+        "true"
+      ],
+      [
+        "PSL_DATA_USAGE_RESPONSES:PSL_DEVICE_ID:PSL_DATA_USAGE_EPHEMERAL",
+        "",
+        "true"
+      ],
+      [
+        "PSL_DATA_USAGE_RESPONSES:PSL_DEVICE_ID:DATA_USAGE_USER_CONTROL",
+        "PSL_DATA_USAGE_USER_CONTROL_REQUIRED",
+        "true"
+      ],
+      [
+        "PSL_DATA_USAGE_RESPONSES:PSL_DEVICE_ID:DATA_USAGE_COLLECTION_PURPOSE",
+        "PSL_ADVERTISING",
+        "true"
+      ]
+    ]
+  },
+  "no_data": {
+    "source": "Richest People / Built with which framework? live submissions",
+    "rows": [
+      [
+        "PSL_DATA_COLLECTION_COLLECTS_PERSONAL_DATA",
+        "",
+        "false"
+      ]
+    ]
+  }
+}
