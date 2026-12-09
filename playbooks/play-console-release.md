@@ -16,3 +16,13 @@ Track pages: `.../app/<appId>/tracks/production` (also `internal-testing`). Wait
 - Preview and confirm shows "Ready to release", the bundle row and the release notes, with a single Save ("changes will be saved in Publishing overview").
 - Publishing overview lists every pending change (11 in one run). The send button is labelled "Submit N changes for review". After it, the heading becomes "Changes in review" with a "Remove changes" link and a banner "Running quick checks for commonly found issues... changes will be sent for review as soon as checks complete".
 - Managed publishing is off, so approval publishes the app automatically. A transient red toast "An unexpected error has occurred" appeared once and did not block anything.
+
+## Replacing the build in a confirmed but unsent release (2026-11-19)
+
+- Uploading a newer AAB to the draft ("Edit release") drops the old bundle and renames the release `<code> (<name>)`.
+  Publishing overview keeps the old confirmed row until the draft goes through Next, "Preview and confirm", Save again.
+- An app with ads off still ships the `com.google.android.gms.permission.AD_ID` permission from the Mobile Ads SDK.
+  Declaring "No advertising ID" then blocks sending ("Incomplete advertising ID declaration") until the manifest removes
+  it with `<uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>`.
+- Hardcoded `versionCode` or `versionName` in `build.gradle` makes the upload disagree with the pubspec. Use
+  `flutter.versionCode` and `flutter.versionName`, and never re-upload a version code Play already has.

@@ -17,3 +17,9 @@ Fields, in order:
 Recovery: if the post-create wait is lost, a re-run sees the package as "already in use". The recipe then opens `.../app-list`, types the package into the search box, and adopts the single matching row's `/app/<appId>` link. The list is paginated (10 per page), so search rather than scan.
 
 
+
+## Package ownership and upload keys (2026-10-08)
+
+- A package id can be taken by another account and is then not visible in your app list. Changing the Android id means
+  a new run folder, a new keystore and a new metadata approval.
+- If an old package's listing is live, its upload key is the one to keep. Never upload a new key to it.
