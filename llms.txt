@@ -1,0 +1,28 @@
+# app-publishing
+
+> Command line tool and Claude Code skill that takes a finished Flutter app to "submitted for review" on Google Play: signing key, release build, Play Console listing, policy forms, content rating, countries, Production release.
+
+Scope: Flutter, Android, Google Play, English listing. Not covered: iOS, games, apps for children, other languages.
+Requirements: macOS or Linux, Python 3.9+, Flutter, JDK 17+, Google Chrome, Claude Code.
+
+## Use
+
+- `bin/setup` once, then edit `config.json` (contact email, privacy policy URL template).
+- In the Flutter app, in Claude Code accept-edits mode: `/play-publish`. Re-running continues where it stopped.
+- Machine entry point: `app-publishing play run --project <absolute app path>`. Exit codes: 0 done, 1 error, 2 needs a human (store images or metadata approval).
+- `app-publishing play status --project <app>` prints the phase table offline.
+
+## Docs
+
+- [README](README.md): usage, config, store images, troubleshooting
+- [CLAUDE.md](CLAUDE.md): architecture, pipeline phases, state files, recipe conventions
+- [skills/play-publish/SKILL.md](skills/play-publish/SKILL.md): the orchestrating skill
+- [skills/play-metadata/SKILL.md](skills/play-metadata/SKILL.md): store text writing
+- [playbooks/](playbooks/): what is known about each Play Console page, and LEARNINGS.md, the incident log
+- [defaults/](defaults/): policy answers (legal declarations, review before publishing)
+
+## Rules for agents
+
+- Never commit or push unless asked. Never invent policy answers: they live in `defaults/` and `config.json`.
+- Do not use auto permission mode: it blocks the content rating and the production upload.
+- The package name and first upload key are permanent. Never run signing after a release is uploaded.

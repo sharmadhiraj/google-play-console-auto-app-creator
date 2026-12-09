@@ -1,54 +1,38 @@
 # App Publishing for Google Play
 
-Takes a finished **Flutter** app to "submitted for review" on Google Play with one Claude Code command.
-Scripts do the deterministic work, Claude writes the store text, retries and repairs small failures, and asks you
-only for the decisions that are yours.
+Take a finished **Flutter** app to "submitted for review" on Google Play with one command.
 
-## TL;DR
+![Eight steps from a finished Flutter app to submitted for review on Google Play](docs/pipeline.svg)
+
+Scripts do the repeatable work. Claude writes the store text and fixes small problems. You only approve the text.
+
+## Quick start
+
+Needs macOS or Linux, Python 3.9+, Flutter, JDK 17+, Google Chrome and [Claude Code](https://claude.com/claude-code).
 
 ```
-bin/setup                  # once: installs tooling, links the CLI and skills, creates config.json
-# edit config.json         # your contact email and privacy policy URL
-/play-publish              # in Claude Code, inside your Flutter app, in accept-edits mode
+bin/setup          # once: installs tooling, links the CLI and skills, creates config.json
+# edit config.json # your contact email and privacy policy URL
+/play-publish      # in Claude Code, inside your Flutter app, in accept-edits mode (Shift+Tab)
 ```
 
-Sign in to Google once in the Chrome window it opens, accept the store text it writes, done. It finds your store
-images (or asks where they are), builds and signs the app, fills in the Play Console and sends it for review.
-Re-run it any time to continue where it stopped.
-
-## Quick start (about 5 minutes)
-
-1. Requirements: macOS or Linux, Python 3.9+, Flutter, JDK 17+, Google
-   Chrome, [Claude Code](https://claude.com/claude-code).
-2. Run `bin/setup`. It installs the browser tooling, puts `app-publishing` on your PATH (`~/.local/bin`), installs the
-   skills into `~/.claude/skills` and creates `config.json`.
-3. Edit `config.json`: your contact email and a privacy policy URL (see below).
-4. Have your store images ready (icon, feature graphic, phone screenshots). Anywhere in the app works: it finds them or
-   asks where they are (see below).
-5. Open your Flutter app in Claude Code, switch to **accept edits** mode (Shift+Tab), and run `/play-publish`.
-6. The first run opens a Chrome window: sign in to Google once. Read the store text it writes and accept it. That is
-   the only question it asks.
+1. Sign in to Google once in the Chrome window it opens.
+2. Read the store text it writes and accept it. That is the only question it asks.
+3. It builds, signs, fills in the Play Console and sends the app for review.
 
 Run `/play-publish` again at any time: it skips what is done and continues where it stopped.
-
-## What it does
-
-Signing key, release build, Play Console listing, policy forms (ads, data safety, target audience, content rating),
-all countries, Production release with your app bundle, and sends it for review. Run
-`app-publishing play status --project <app>` to see where an app stands.
+`app-publishing play status --project <app>` shows where an app stands.
 
 ## Config (`config.json`)
 
-| Key                                      | Required | Meaning                                                                                                                                 |
-|------------------------------------------|----------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| `store_contact.email`                    | yes      | Contact email shown on the listing and used for the content rating                                                                      |
-| `privacy_policy_url_template`            | yes      | URL with `{app_name}` replaced by the app name                                                                                          |
-| `certificate_owner`                      | no       | Signing certificate subject, default `CN=App Developer`                                                                                 |
-| `store_contact.website`, `.phone`        | no       | Optional listing contact                                                                                                                |
-| `admob_publisher_id`                     | no       | Warns if the app's AdMob ID belongs to another publisher                                                                                |
-| `commit_signing_keys`                    | no       | Default `false`: the signing key is git-ignored so it is never committed. Set `true` only for a private repo you want the key stored in |
-| `release_track`, `initial_release_notes` | no       | Default `production` and `Initial release.`                                                                                             |
-| `assets`                                 | no       | Where the store images are, see below                                                                                                   |
+| Key                           | Meaning                                                    |
+|-------------------------------|------------------------------------------------------------|
+| `store_contact.email`         | Contact email on the listing and the content rating (required) |
+| `privacy_policy_url_template` | Privacy policy URL, `{app_name}` is replaced by the app name (required) |
+
+Optional keys: `store_contact.website` and `.phone`, `admob_publisher_id` (warns on a foreign AdMob ID),
+`release_track` and `initial_release_notes`, `assets` (see below). The signing key is always git-ignored, so it is never
+committed.
 
 Policy answers (ads, advertising ID, target ages, data safety) live in `defaults/`. They are legal declarations
 about your app: **review `defaults/forms.json` and `defaults/data_safety_profiles.json` before publishing.**
@@ -104,7 +88,7 @@ Defaults: `android/play_store_icon.png`, `android/feature_graphic.png`,
 | Google session gone                 | `app-publishing play console login`, sign in, rerun                                   |
 | Anything else                       | Run `/play-publish` again; read `runs/<package>/last_failure.json`                    |
 
-Maintainer notes: [CLAUDE.md](CLAUDE.md). Tests: `python3 -m unittest discover -s tests -t .`
+Maintainer notes: [CLAUDE.md](CLAUDE.md). For AI agents: [llms.txt](llms.txt). Tests: `python3 -m unittest discover -s tests -t .`
 
 ## License
 
