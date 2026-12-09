@@ -65,12 +65,12 @@ Exit codes: 0 done, 1 error, 2 needs a human (assets or metadata).
 | release        | `release_uploaded`                                        | first upload registers the upload key permanently                                                                                               |
 | send           | `release_sent`                                            | Console then runs pre-review checks (~15 min) and forwards                                                                                      |
 
-Guards: release refuses unless the AAB hash equals `build.json` and its signer equals `keystore_sha1`.
+Guards: release refuses unless the AAB hash equals `build.json` and its signer equals `keystore_sha1`. Build refuses a hardcoded Gradle version, an already uploaded build number, and an AAB that carries AD_ID when the app has no ads. A newer verified build re-opens the `release` phase.
 
 ## State and files outside the repo
 
 - `runs/<package>/play_state.json`:
-  `app_created, app_id, keystore_sha1, listing_*, declarations{name: answer-hash}, forms_approved, content_rating_done, countries_targeted, release_uploaded, release_sent`.
+  `app_created, app_id, keystore_sha1, listing_*, declarations{name: answer-hash}, forms_approved, content_rating_done, countries_targeted, release_uploaded, release_build, release_sent`.
 - `~/.app-publishing/chrome-profile` (automation Chrome profile, holds the Google login) and `console.json` (developer
   ID). `APP_PUBLISHING_HOME` / `APP_PUBLISHING_RUNS_DIR` override for tests.
 - The automation Chrome is a separate instance (debug port 9222). The CLI closes it after every command

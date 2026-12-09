@@ -147,7 +147,17 @@ def check_countries(project, state, package):
     return phase("countries", "Countries / regions", bool(count), f"{count} targeted on production" if count else "none targeted", "app-publishing play console countries")
 
 
+def newer_build_pending(state, package, runs_dir=None):
+    record_path = (runs_dir or paths.RUNS_DIR) / package / "build.json"
+    if state.get("release_sent") or not state.get("release_uploaded") or not record_path.is_file():
+        return False
+    built = json.loads(record_path.read_text()).get("build")
+    return bool(built) and str(built) != str(state.get("release_build"))
+
+
 def check_release(project, state, package):
+    if newer_build_pending(state, package):
+        return phase("release", "Release upload", False, "a newer verified build is not in the draft yet", "app-publishing play console release")
     return phase("release", "Release upload", bool(state.get("release_uploaded")), "production draft saved" if state.get("release_uploaded") else "not uploaded", "app-publishing play console release")
 
 
@@ -251,13 +261,18 @@ def record_failure(package, step, error):
     return record
 
 
-def run_with_recovery(step, run, reset_browser=chrome.close_automation_chrome):
+def run_with_recovery(step, run, reset_browser=chrome.close_automation_chrome,
+                      on_login_page=console_login.chrome_on_login_page, wait_for_login=console_login.wait_for_manual_login):
     attempts = 2 if step.key in RETRYABLE else 1
     for attempt in range(attempts):
         try:
             step.run(run)
             return
         except Exception as error:
+            if attempt + 1 < attempts and is_transient(error) and on_login_page():
+                run.log(f"   {step.label} stopped: the Google session needs you to sign in or verify.")
+                wait_for_login(run.log)
+                continue
             if attempt + 1 < attempts and is_transient(error):
                 run.log(f"   hiccup in {step.label} ({str(error).splitlines()[0][:90]}): resetting Chrome and retrying once")
                 reset_browser()

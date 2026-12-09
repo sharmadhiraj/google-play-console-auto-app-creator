@@ -15,6 +15,12 @@ PREREQUISITES = (
 )
 
 
+def release_queued(text, build=""):
+    if not build:
+        return RELEASE_QUEUED in text
+    return re.search(rf"(?m)^{re.escape(str(build))} \([^)\n]*\)\s+{RELEASE_QUEUED}", text) is not None
+
+
 def overview_text(page):
     return page.evaluate("() => document.body.innerText")
 
@@ -81,7 +87,7 @@ def run_send(package, log=lambda message: print(message, flush=True)):
         if sent_for_review(ctx.page):
             log("Nothing waiting to be sent: the changes are already submitted or in review.")
         else:
-            if RELEASE_QUEUED not in overview_text(ctx.page):
+            if not release_queued(overview_text(ctx.page), ctx.state.get("release_build", "")):
                 save_release_preview(ctx, log)
                 open_publishing_overview(ctx)
             else:

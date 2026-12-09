@@ -1,4 +1,5 @@
 import json
+import re
 from dataclasses import dataclass, field
 
 from app_publishing.core import paths, png
@@ -116,9 +117,20 @@ def check_image(root, rel_path, expected_size, max_bytes, report):
     return not problems
 
 
+def screenshot_sort_key(path):
+    match = re.match(r"(\d+)", path.name)
+    return (0, int(match.group(1)), path.name) if match else (1, 0, path.name)
+
+
+def sorted_screenshots(directory):
+    if not directory.is_dir():
+        return []
+    return sorted(directory.glob("*.png"), key=screenshot_sort_key)
+
+
 def check_screenshots(root, rel_dir, expected_size, report, required):
     directory = root / rel_dir
-    files = sorted(directory.glob("*.png")) if directory.is_dir() else []
+    files = sorted_screenshots(directory)
     if not files:
         if required:
             report.errors.append(f"{rel_dir}: no PNG files found, need {SCREENSHOT_MIN} to {SCREENSHOT_MAX}")

@@ -136,7 +136,7 @@ def collect_captions(project):
     directory = project.root / play_preflight.resolve_assets(project).phone_dir
     if not directory.is_dir():
         return []
-    return [humanize(re.sub(r"^\d+_", "", f.stem)) for f in sorted(directory.glob("*.png"))]
+    return [humanize(re.sub(r"^\d+_", "", f.stem)) for f in play_preflight.sorted_screenshots(directory)]
 
 
 def collect_locales(project):

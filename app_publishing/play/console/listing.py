@@ -75,6 +75,12 @@ def wait_dialog_closed(page, grace_ms=6000):
     except PlaywrightTimeoutError:
         pass
     page.keyboard.press("Escape")
+    try:
+        page.wait_for_function(DIALOG_OPEN_JS, timeout=grace_ms)
+        return
+    except PlaywrightTimeoutError:
+        pass
+    page.locator(".pane.modal.visible").last.get_by_role("button", name=re.compile("^(Close|Cancel)$")).first.click()
     page.wait_for_function(DIALOG_OPEN_JS, timeout=SAVE_TIMEOUT_MS)
 
 
@@ -131,9 +137,9 @@ def set_contact(page, plan, shots, log):
 
 
 def set_listing_text(page, plan, shots, log):
-    name_box = page.get_by_role("textbox", name="Name of the app")
-    short_box = page.get_by_role("textbox", name="Short description of the app")
-    full_box = page.get_by_role("textbox", name="Full description of the app")
+    name_box = page.get_by_role("textbox", name="App name")
+    short_box = page.get_by_role("textbox", name="Short description")
+    full_box = page.get_by_role("textbox", name="Full description")
     for box in (name_box, short_box, full_box):
         box.wait_for(state="visible", timeout=20000)
     if name_box.input_value() != plan.app_name:
@@ -149,7 +155,9 @@ BLOCKED_TEXT = "To save, fix errors"
 
 def wait_draft_saved(page):
     page.wait_for_function(
-        "() => [...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Save as draft' && b.disabled)",
+        "() => ([...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Save as draft' && b.disabled)"
+        " || document.body.innerText.includes('Your changes have been saved'))"
+        " && !document.body.innerText.includes('Submitting...')",
         timeout=SAVE_TIMEOUT_MS,
     )
 
@@ -158,6 +166,11 @@ def save_listing(page, log):
     draft = page.get_by_role("button", name="Save as draft", exact=True)
     if not draft.is_enabled():
         log("Listing text already up to date")
+        return
+    if page.get_by_role("button", name="Save", exact=True).count() == 0:
+        draft.click()
+        wait_draft_saved(page)
+        log("Listing saved as draft (the editor is a two step wizard with no plain Save)")
         return
     click_save(page)
     page.wait_for_timeout(1500)
@@ -174,15 +187,34 @@ def verify_listing_text(page, plan):
     page.reload()
     wait_ready(page)
     expected = {
-        "Name of the app": plan.app_name,
-        "Short description of the app": plan.short_description,
-        "Full description of the app": plan.full_description,
+        "App name": plan.app_name,
+        "Short description": plan.short_description,
+        "Full description": plan.full_description,
     }
     for label, value in expected.items():
         box = page.get_by_role("textbox", name=label)
         box.wait_for(state="visible", timeout=20000)
         if box.input_value().replace("\r\n", "\n") != value:
             raise session.ConsoleError(f"{label} did not persist after saving")
+
+
+def finish_wizard(page, shots, log):
+    """Step 2 (Review) of the listing wizard: the listing only counts as complete after its Save."""
+    next_button = page.get_by_role("button", name="Next", exact=True)
+    if not next_button.count():
+        log("Listing wizard already completed")
+        return
+    next_button.click()
+    page.get_by_text("AI asset declaration").first.wait_for(state="visible", timeout=30000)
+    page.get_by_text("Don't label assets", exact=True).first.click()
+    shots.take(page, "review_step")
+    save = page.get_by_role("button", name="Save", exact=True)
+    save.wait_for(state="visible", timeout=SAVE_TIMEOUT_MS)
+    if not save.is_enabled():
+        raise session.ConsoleError("Listing Review step: Save is disabled")
+    save.click()
+    page.wait_for_function("() => !location.pathname.endsWith('/edit')", timeout=SAVE_TIMEOUT_MS)
+    log("Listing wizard completed (AI asset declaration: Don't label assets)")
 
 
 def run_listing(project: FlutterProject, config, log=lambda message: print(message, flush=True)):
@@ -195,13 +227,14 @@ def run_listing(project: FlutterProject, config, log=lambda message: print(messa
         set_contact(page, plan, shots, log)
         shots.take(page, "settings_done")
 
-        goto(page, ctx.url("main-store-listing"))
+        goto(page, ctx.url("store-listings/default/edit"))
         wait_ready(page)
         set_listing_text(page, plan, shots, log)
         uploaded = assets.upload_assets(page, project, ctx.state, shots, log)
         save_listing(page, log)
         verify_listing_text(page, plan)
         assets.verify_uploaded(page, project)
+        finish_wizard(page, shots, log)
         update_state(plan.package, {"listing_assets": uploaded})
         shots.take(page, "listing_saved")
     update_state(plan.package, {"listing_text_saved": True})

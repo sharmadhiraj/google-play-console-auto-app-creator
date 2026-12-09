@@ -77,14 +77,22 @@ def set_local_file(page, path):
         client.detach()
 
 
-def upload_bundle(page, aab_path, shots, log):
+RELEASE_NAME_JS = """(build) => {
+    const box = [...document.querySelectorAll('input')].find(i => (i.getAttribute('aria-label') || '') === 'Release name');
+    const name = box ? box.value.trim() : '';
+    return name.length > 0 && (!build || name.startsWith(build + ' ('));
+}"""
+
+
+def upload_bundle(page, aab_path, shots, log, build=""):
+    if build and page.evaluate(RELEASE_NAME_JS, str(build)):
+        log(f"Build {build} is already attached to this release draft")
+        return
     set_local_file(page, aab_path)
     log("Uploading the AAB to Console...")
     page.wait_for_function(
-        """() => {
-            const box = [...document.querySelectorAll('input')].find(i => (i.getAttribute('aria-label') || '') === 'Release name');
-            return !!box && box.value.trim().length > 0;
-        }""",
+        RELEASE_NAME_JS,
+        arg=str(build),
         timeout=UPLOAD_TIMEOUT_MS,
     )
     shots.take(page, "bundle_uploaded")
@@ -97,10 +105,16 @@ def fill_release_notes(page, notes):
 
 def save_release_draft(page, shots, log):
     draft = page.get_by_role("button", name="Save as draft", exact=True)
-    page.wait_for_function(
-        "() => [...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Save as draft' && !b.disabled)",
-        timeout=60000,
-    )
+    try:
+        page.wait_for_function(
+            "() => [...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Save as draft' && !b.disabled)",
+            timeout=20000,
+        )
+    except Exception:
+        if draft.count() and draft.is_disabled():
+            log("Release draft already saved with these contents.")
+            return
+        raise
     draft.click()
     page.wait_for_function(
         "() => [...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Save as draft' && b.disabled)",
@@ -115,7 +129,8 @@ def run_release(project: FlutterProject, config, package, log=lambda message: pr
     problems = check_release_preconditions(project, state, package)
     if problems:
         raise session.ConsoleError("Not safe to upload:\n  " + "\n  ".join(problems))
-    if state.get("release_uploaded"):
+    built = play_facts.collect_facts(project, {})["app"]["build"]
+    if state.get("release_uploaded") and str(state.get("release_build")) == str(built):
         log("Release already uploaded as a draft. Nothing to do.")
         return state
 
@@ -126,8 +141,8 @@ def run_release(project: FlutterProject, config, package, log=lambda message: pr
     aab = project.root / play_build.AAB_RELATIVE_PATH
     with console_session(package, "release") as ctx:
         open_release_form(ctx.page, ctx.login, ctx.app_id, track)
-        upload_bundle(ctx.page, aab, ctx.shots, log)
+        upload_bundle(ctx.page, aab, ctx.shots, log, build=built)
         fill_release_notes(ctx.page, notes)
         ctx.shots.take(ctx.page, "release_form_filled")
         save_release_draft(ctx.page, ctx.shots, log)
-    return update_state(package, {"release_uploaded": True, "release_track": track})
+    return update_state(package, {"release_uploaded": True, "release_track": track, "release_build": built})

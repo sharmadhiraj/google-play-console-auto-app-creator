@@ -33,6 +33,33 @@ def wait_for_existing_login(urls, page, settle_seconds=SETTLE_SECONDS, poll_ms=5
         waited += poll_ms
 
 
+def chrome_on_login_page():
+    """True when the automation Chrome shows a Google sign-in or verification page (never launches Chrome)."""
+    try:
+        sync_playwright = session.import_playwright()
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.connect_over_cdp(chrome.debug_endpoint())
+            found = any(LOGIN_HOST in page.url for context in browser.contexts for page in context.pages)
+            browser.close()
+            return found
+    except Exception:
+        return False
+
+
+def wait_for_manual_login(log, timeout_seconds=DEFAULT_TIMEOUT_SECONDS):
+    log("Google is asking you to sign in or verify (2-Step Verification). Finish it in the Chrome window.")
+    log(f"Waiting up to {timeout_seconds // 60} minutes...")
+    sync_playwright = session.import_playwright()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.connect_over_cdp(chrome.debug_endpoint())
+        context = browser.contexts[0]
+        result = session.wait_for_login(lambda: [p.url for p in context.pages], timeout_seconds)
+        browser.close()
+    session.save_state(result)
+    log("Signed in, continuing.")
+    return result
+
+
 def run_login(check_only=False, timeout_seconds=DEFAULT_TIMEOUT_SECONDS, log=lambda message: print(message, flush=True)):
     sync_playwright = session.import_playwright()
     launched = chrome.ensure_chrome()

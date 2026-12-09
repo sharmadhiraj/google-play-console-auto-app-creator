@@ -35,9 +35,9 @@ class CollectSlotsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             project = make_project(Path(tmp), phone_count=3, tablet_count=2)
             slots = {s.key: s for s in assets.collect_slots(project)}
-            self.assertEqual(list(slots), ["icon", "feature_graphic", "phone", "tablet_10"])
+            self.assertEqual(list(slots), ["icon", "feature_graphic", "phone", "tablet_7", "tablet_10"])
             self.assertEqual([p.name for p in slots["phone"].files], ["00.png", "01.png", "02.png"])
-            self.assertTrue(slots["icon"].required and not slots["tablet_10"].required)
+            self.assertTrue(slots["icon"].required and slots["tablet_10"].required and slots["tablet_10"].reuse_of == "tablet_7")
 
     def test_tablet_slot_omitted_when_no_tablet_shots(self):
         with tempfile.TemporaryDirectory() as tmp:

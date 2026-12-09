@@ -8,6 +8,13 @@ from app_publishing.play.console.state import load_state
 VIEWPORT = {"width": 1280, "height": 1300}
 
 
+# The "Please help us improve Play Console" survey iframe intercepts clicks near the bottom right.
+HIDE_SURVEY_JS = """(() => {
+    const hide = () => document.querySelectorAll("#google-hats-survey").forEach(el => el.remove());
+    setInterval(hide, 300);
+})()"""
+
+
 def app_url(login, app_id, page_name):
     return f"https://play.google.com/console/u/0/developers/{login['developer_id']}/app/{app_id}/{page_name}"
 
@@ -80,6 +87,7 @@ def console_session(package, step, require_app=True):
         browser = playwright.chromium.connect_over_cdp(chrome.debug_endpoint())
         page = browser.contexts[0].new_page()
         page.set_viewport_size(VIEWPORT)
+        page.add_init_script(HIDE_SURVEY_JS)
         try:
             yield ConsoleContext(package=package, page=page, login=login, state=state, shots=shots)
         except Exception:

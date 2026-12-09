@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import subprocess
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,9 +14,12 @@ from app_publishing.play import metadata as play_metadata
 from app_publishing.play import preflight as play_preflight
 from app_publishing.core.project import FlutterProject
 from app_publishing.core import paths
+from app_publishing.play.console.state import load_state
 
 AAB_RELATIVE_PATH = "build/app/outputs/bundle/release/app-release.aab"
 MIN_JDK = 17
+AD_ID_PERMISSION = "com.google.android.gms.permission.AD_ID"
+AAB_MANIFEST = "base/manifest/AndroidManifest.xml"
 
 
 class BuildError(Exception):
@@ -78,11 +82,45 @@ def signing_gate(project: FlutterProject):
     return [], fingerprints
 
 
+def pinned_versions(gradle_text):
+    """Gradle settings that hardcode a version, so the AAB ignores pubspec.yaml."""
+    problems = []
+    for key in ("versionCode", "versionName"):
+        match = re.search(rf"^\s*{key}\s*=?\s*(.+?)\s*$", gradle_text, re.M)
+        if match and "flutter." not in match.group(1):
+            problems.append(f"{key} in build.gradle is {match.group(1)}, want flutter.{key}")
+    return problems
+
+
+def version_gate(project: FlutterProject):
+    errors = [f"{problem}: the AAB would not carry the pubspec version" for problem in pinned_versions(project.gradle_file.read_text())]
+    app = play_facts.collect_facts(project, {})["app"]
+    state = load_state(app["package"])
+    if state.get("release_uploaded") and state.get("release_build") == app["build"]:
+        errors.append(f"build number {app['build']} is already uploaded to Play, bump `version` in pubspec.yaml first")
+    return errors
+
+
+def check_ad_id(project: FlutterProject, aab: Path):
+    """No ads signal means the forms declare no advertising ID: an AAB that still carries AD_ID is blocked at send."""
+    if "ads" in play_facts.collect_facts(project, {})["signals"]:
+        return
+    with zipfile.ZipFile(aab) as bundle:
+        declared = AD_ID_PERMISSION.encode() in bundle.read(AAB_MANIFEST)
+    if declared:
+        raise BuildError(
+            f"the app has no ads but the AAB declares {AD_ID_PERMISSION}, so Play rejects the advertising ID declaration. "
+            f'Add <uses-permission android:name="{AD_ID_PERMISSION}" tools:node="remove"/> to '
+            "android/app/src/main/AndroidManifest.xml (with xmlns:tools on <manifest>) and rebuild"
+        )
+
+
 def check_gates(project: FlutterProject):
     """Returns (errors, expected_signer_fingerprints). Empty errors means safe to build."""
     errors, fingerprints = signing_gate(project)
     preflight = play_preflight.run_preflight(project)
     errors += [f"preflight: {e}" for e in preflight.errors]
+    errors += version_gate(project)
     try:
         play_metadata.require_approved(project)
     except FileNotFoundError as error:
@@ -171,5 +209,6 @@ def build(project: FlutterProject, runs_dir=paths.RUNS_DIR):
         raise BuildError(f"No JDK {MIN_JDK}+ found, install one or set JAVA_HOME")
     remove_stale_aab(project)
     run_flutter_build(project, jdk_home)
+    check_ad_id(project, project.root / AAB_RELATIVE_PATH)
     record = build_record(project, fingerprints.sha1)
     return record, write_build_record(record, runs_dir)
