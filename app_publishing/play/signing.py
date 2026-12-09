@@ -10,7 +10,7 @@ from typing import Optional
 from app_publishing.core import gradle, paths
 from app_publishing.core import keystore
 from app_publishing.play.console.state import load_state, update_state
-from app_publishing.core.project import FlutterProject, ProjectError, ignore_key_files, unignore_key_files
+from app_publishing.core.project import FlutterProject, ProjectError, ignore_key_files
 
 KEYSTORE_FILE_NAME = "key.jks"
 
@@ -101,15 +101,7 @@ def setup_keystore(project: FlutterProject, config, now=None):
         "android/keystore-archive/placeholder/key.properties",
         "android/keystore-archive/placeholder/old.keystore",
     ]
-    if config.get("commit_signing_keys"):
-        still_ignored = unignore_key_files(project, key_files)
-        if still_ignored:
-            raise ProjectError(
-                "git still ignores files that must be committed: " + ", ".join(still_ignored)
-                + ". A .gitignore outside android/ (or a global one) is responsible."
-            )
-    else:
-        ignore_key_files(project, key_files)
+    ignore_key_files(project, key_files)
 
     password = keystore.generate_password(config["password_length"])
     with tempfile.TemporaryDirectory() as tmp:
@@ -118,7 +110,7 @@ def setup_keystore(project: FlutterProject, config, now=None):
             new_key,
             alias,
             password,
-            config["certificate_owner"],
+            DEFAULT_CONFIG["certificate_owner"],
             config["key_size"],
             config["validity_days"],
         )

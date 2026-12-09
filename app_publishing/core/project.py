@@ -70,15 +70,6 @@ def git_ignored(project, relative_paths):
     return ignored
 
 
-GITIGNORE_MARKER = "# Signing keys are committed on purpose (private repo)"
-GITIGNORE_BLOCK = f"""{GITIGNORE_MARKER}
-!/app/key.jks
-!/keystore.properties
-!/keystore-archive/
-!/keystore-archive/**
-"""
-
-
 IGNORE_MARKER = "# Signing keys: never commit"
 IGNORE_BLOCK = f"""{IGNORE_MARKER}
 /app/key.jks
@@ -96,16 +87,3 @@ def ignore_key_files(project, relative_paths):
     if IGNORE_MARKER not in existing:
         separator = "" if existing.endswith("\n") or not existing else "\n"
         gitignore.write_text(existing + separator + "\n" + IGNORE_BLOCK)
-
-
-def unignore_key_files(project, relative_paths):
-    """Append negation rules to android/.gitignore, then return whatever is still ignored."""
-    ignored = git_ignored(project, relative_paths)
-    if not ignored:
-        return []
-    gitignore = project.android_dir / ".gitignore"
-    existing = gitignore.read_text() if gitignore.exists() else ""
-    if GITIGNORE_MARKER not in existing:
-        separator = "" if existing.endswith("\n") or not existing else "\n"
-        gitignore.write_text(existing + separator + "\n" + GITIGNORE_BLOCK)
-    return git_ignored(project, relative_paths)

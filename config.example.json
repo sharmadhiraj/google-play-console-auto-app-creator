@@ -1,10 +1,6 @@
 {
   "store_contact": {
-    "email": "you@example.com",
-    "website": "https://example.com",
-    "phone": ""
+    "email": "you@example.com"
   },
-  "privacy_policy_url_template": "https://example.com/privacy?app={app_name}",
-  "certificate_owner": "CN=Your Name, C=US",
-  "admob_publisher_id": ""
+  "privacy_policy_url_template": "https://example.com/privacy?app={app_name}"
 }
